@@ -199,7 +199,7 @@ for difficulty in difficulties:
                 n_steps=duration * 50 * 4, # 50 steps per second, make an update every 4 episodes
                 lr=3e-5,
                 n_epochs=3,
-                batch_size=32,
+                batch_size=64,
                 device=cf.device,
             )
 
