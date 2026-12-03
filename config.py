@@ -42,7 +42,7 @@ class Config:
 
         # specific model parameters
         self.image_model = {
-            "input_shape": (12, 192, 128),  # a stack of 4 images, each with 3 channels (RGB)
+            "input_shape": (12, 128, 192),  # four landscape RGB frames
             "num_actions": 6,  # number of possible actions (5 frets + strum)
             "save_dir": os.path.join("models", "vision", "vision_actor_critic.pth"),            
         }

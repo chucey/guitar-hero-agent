@@ -49,7 +49,8 @@ class GuitarHeroEnv(gym.Env):
         self.completion_reward = completion_reward
 
         self.action_space = spaces.MultiDiscrete([32, 2])
-        self.screen_shape = (192, 128, 3)  # RGB image of the note highway
+        self.screen_shape = (128, 192, 3)
+        self._highway_background = None
         self.observation_space = spaces.Dict({
             "upcoming_notes": spaces.Box(
                                 low=-1.0,
@@ -522,17 +523,16 @@ class GuitarHeroEnv(gym.Env):
         }
 
     def _render_small(self):
-        """Render a compact perspective note highway."""
+        """Render a landscape, Clone Hero-style perspective note highway."""
         height, width, _ = self.screen_shape
-        img = np.zeros(self.screen_shape, dtype=np.uint8)
-        img[:] = (8, 10, 17)
         center_x = width // 2
         top_y = 0
-        hit_y = int(height * 0.8125)
-        top_spacing = width / 11.0
-        bottom_spacing = width / 7.0
-        top_lane_width = max(2.0, top_spacing * 0.42)
-        bottom_lane_width = max(5.0, bottom_spacing * 0.42)
+        hit_y = int(height * 0.82)
+        receptor_y = int(height * 0.91)
+        top_spacing = width / 20.0
+        bottom_spacing = width / 5.5
+        top_lane_width = max(1.5, top_spacing * 0.42)
+        bottom_lane_width = max(4.0, bottom_spacing * 0.42)
         pixels_per_second = 30.0 * height / 96.0
         colors = [
             (30, 220, 70),
@@ -563,66 +563,165 @@ class GuitarHeroEnv(gym.Env):
         def lane_width(depth):
             return top_lane_width + depth * (bottom_lane_width - top_lane_width)
 
-        # Draw the tapered highway and lane separators.
-        for y in range(top_y, min(height, hit_y + 1)):
-            depth = depth_at(y)
-            spacing = top_spacing + depth * (bottom_spacing - top_spacing)
-            left = int(center_x - 2.5 * spacing)
-            right = int(center_x + 2.5 * spacing)
-            img[y, max(0, left):min(width, right + 1)] = (18, 22, 32)
-            for fret in range(1, 5):
-                x = int(lane_center(fret - 0.5, depth))
-                if 0 <= x < width:
-                    img[y, x] = (48, 52, 65)
+        def draw_ellipse(img, x, y, radius_x, radius_y, color):
+            radius_x = max(1.0, float(radius_x))
+            radius_y = max(1.0, float(radius_y))
+            x0 = max(0, int(x - radius_x))
+            x1 = min(width, int(x + radius_x + 1))
+            y0 = max(0, int(y - radius_y))
+            y1 = min(height, int(y + radius_y + 1))
+            if x0 >= x1 or y0 >= y1:
+                return
+            xs = np.arange(x0, x1, dtype=np.float32)[None, :]
+            ys = np.arange(y0, y1, dtype=np.float32)[:, None]
+            mask = (
+                ((xs - x) / radius_x) ** 2
+                + ((ys - y) / radius_y) ** 2
+                <= 1.0
+            )
+            img[y0:y1, x0:x1][mask] = color
 
-        def draw_circle(x, y, radius, color):
-            y0 = max(0, int(y - radius))
-            y1 = min(height, int(y + radius + 1))
-            x0 = max(0, int(x - radius))
-            x1 = min(width, int(x + radius + 1))
-            for row in range(y0, y1):
-                half_width = int(
-                    np.sqrt(max(0.0, radius * radius - (row - y) ** 2))
-                )
-                left = max(x0, int(x - half_width))
-                right = min(x1, int(x + half_width + 1))
-                img[row, left:right] = color
-
-        def draw_ring(x, y, outer_radius, inner_radius, color):
-            y0 = max(0, int(y - outer_radius))
-            y1 = min(height, int(y + outer_radius + 1))
-            x0 = max(0, int(x - outer_radius))
-            x1 = min(width, int(x + outer_radius + 1))
-            outer_squared = outer_radius * outer_radius
-            inner_squared = inner_radius * inner_radius
-            for row in range(y0, y1):
-                for column in range(x0, x1):
-                    distance_squared = (column - x) ** 2 + (row - y) ** 2
-                    if inner_squared <= distance_squared <= outer_squared:
-                        img[row, column] = color
-
-        def draw_gem(x, y, radius, color, technique=None):
-            outline = (5, 7, 12)
-            draw_circle(x, y, radius + 1.0, outline)
-            draw_circle(x, y, radius, color)
+        def draw_gem(img, x, y, radius, color, technique=None):
+            radius_x = radius
+            radius_y = max(2.0, radius * 0.48)
+            draw_ellipse(
+                img,
+                x,
+                y + 1,
+                radius_x + 1.5,
+                radius_y + 1.5,
+                (2, 3, 6),
+            )
+            draw_ellipse(img, x, y, radius_x, radius_y, color)
+            draw_ellipse(
+                img,
+                x,
+                y - radius_y * 0.22,
+                radius_x * 0.68,
+                max(1.0, radius_y * 0.32),
+                (245, 245, 235),
+            )
 
             if technique == "hopo":
-                draw_ring(
+                draw_ellipse(
+                    img,
                     x,
                     y,
-                    radius * 0.88,
-                    radius * 0.68,
-                    (235, 235, 235),
+                    radius_x * 0.82,
+                    radius_y * 0.74,
+                    (248, 248, 240),
+                )
+                draw_ellipse(
+                    img,
+                    x,
+                    y,
+                    radius_x * 0.62,
+                    radius_y * 0.52,
+                    color,
                 )
             elif technique == "tap":
-                draw_ring(
+                draw_ellipse(
+                    img,
                     x,
                     y,
-                    radius * 0.88,
-                    radius * 0.68,
-                    (245, 245, 245),
+                    radius_x * 0.82,
+                    radius_y * 0.74,
+                    (248, 248, 240),
                 )
-                draw_circle(x, y, radius * 0.28, (245, 245, 245))
+                draw_ellipse(
+                    img,
+                    x,
+                    y,
+                    radius_x * 0.62,
+                    radius_y * 0.52,
+                    color,
+                )
+                draw_ellipse(
+                    img,
+                    x,
+                    y,
+                    radius_x * 0.2,
+                    radius_y * 0.25,
+                    (248, 248, 240),
+                )
+
+        if self._highway_background is None:
+            background = np.empty(self.screen_shape, dtype=np.uint8)
+            background[:] = (14, 16, 21)
+            texture_rng = np.random.default_rng(17)
+            texture_noise = texture_rng.integers(
+                -2,
+                3,
+                size=(height, width),
+                dtype=np.int16,
+            )
+
+            for row in range(height):
+                depth = depth_at(row)
+                spacing = top_spacing + depth * (
+                    bottom_spacing - top_spacing
+                )
+                left = max(0, int(center_x - 2.5 * spacing))
+                right = min(width, int(center_x + 2.5 * spacing + 1))
+                if left < right:
+                    shade = 15 + int(depth * 5)
+                    noise = texture_noise[row, left:right]
+                    background[row, left:right, 0] = np.clip(
+                        shade + noise, 0, 255
+                    )
+                    background[row, left:right, 1] = np.clip(
+                        shade + 2 + noise, 0, 255
+                    )
+                    background[row, left:right, 2] = np.clip(
+                        shade + 7 + noise, 0, 255
+                    )
+
+            # Subtle longitudinal grain gives the dark highway surface depth.
+            rows = np.arange(height)
+            depths = np.array([depth_at(row) for row in rows])
+            half_widths = 2.5 * (
+                top_spacing
+                + depths * (bottom_spacing - top_spacing)
+            )
+            grain_rng = np.random.default_rng(23)
+            for _ in range(28):
+                relative_x = grain_rng.uniform(-0.96, 0.96)
+                amplitude = grain_rng.uniform(0.3, 1.8)
+                frequency = grain_rng.uniform(0.025, 0.09)
+                phase = grain_rng.uniform(0.0, 2.0 * np.pi)
+                curve = (
+                    center_x
+                    + relative_x * half_widths
+                    + np.sin(rows * frequency + phase) * amplitude
+                ).astype(int)
+                valid = (
+                    (curve >= 0)
+                    & (curve < width)
+                    & (curve >= center_x - half_widths)
+                    & (curve <= center_x + half_widths)
+                )
+                background[rows[valid], curve[valid]] = (26, 28, 33)
+
+            # Lane separators and polished outer rails converge toward the horizon.
+            for row in range(height):
+                depth = depth_at(row)
+                for fret in range(1, 5):
+                    x = int(lane_center(fret - 0.5, depth))
+                    if 0 <= x < width:
+                        background[row, x] = (39, 42, 48)
+                spacing = top_spacing + depth * (
+                    bottom_spacing - top_spacing
+                )
+                edge_left = int(center_x - 2.5 * spacing)
+                edge_right = int(center_x + 2.5 * spacing)
+                for offset, shade in ((0, 80), (1, 48), (2, 28)):
+                    for x in (edge_left + offset, edge_right - offset):
+                        if 0 <= x < width:
+                            background[row, x] = (shade, shade + 2, shade + 7)
+
+            self._highway_background = background
+
+        img = self._highway_background.copy()
 
         def draw_sustain(fret, start_y, end_y):
             start_y = max(top_y, int(start_y))
@@ -652,9 +751,10 @@ class GuitarHeroEnv(gym.Env):
                         )
                         depth = depth_at(y)
                         draw_gem(
+                            img,
                             lane_center(fret, depth),
                             y,
-                            max(2.0, lane_width(depth) * 0.42),
+                            max(2.0, lane_width(depth) * 0.46),
                             colors[fret],
                             n["technique"].value,
                         )
@@ -675,13 +775,63 @@ class GuitarHeroEnv(gym.Env):
                     sustain_colors[fret]
                 )
 
-        # Draw fret receptors and the hit line.
+        # Draw the hit line above glossy fret receptors.
+        bar_left = max(
+            0,
+            int(center_x - 2.5 * bottom_spacing),
+        )
+        bar_right = min(
+            width,
+            int(center_x + 2.5 * bottom_spacing + 1),
+        )
+        img[hit_y - 1:hit_y + 2, bar_left:bar_right] = (135, 137, 143)
+        img[hit_y - 1, bar_left:bar_right] = (205, 207, 211)
+
         for fret in range(5):
             x = lane_center(fret, 1.0)
-            draw_gem(x, hit_y, max(2.5, bottom_lane_width * 0.48), (35, 38, 48))
+            radius_x = max(8.0, bottom_lane_width * 0.48)
+            radius_y = max(4.0, radius_x * 0.38)
+            draw_ellipse(
+                img,
+                x,
+                receptor_y + 1,
+                radius_x + 2,
+                radius_y + 2,
+                (3, 4, 7),
+            )
+            draw_ellipse(
+                img,
+                x,
+                receptor_y,
+                radius_x,
+                radius_y,
+                colors[fret],
+            )
+            draw_ellipse(
+                img,
+                x,
+                receptor_y,
+                radius_x * 0.72,
+                radius_y * 0.62,
+                (12, 14, 19),
+            )
+            draw_ellipse(
+                img,
+                x,
+                receptor_y - radius_y * 0.32,
+                radius_x * 0.42,
+                max(1.0, radius_y * 0.2),
+                (175, 180, 184),
+            )
             if self.current_frets[fret]:
-                draw_gem(x, hit_y, max(2.0, bottom_lane_width * 0.38), colors[fret])
-        img[max(0, hit_y - 1):min(height, hit_y + 2), :] = (210, 210, 215)
+                draw_ellipse(
+                    img,
+                    x,
+                    receptor_y,
+                    radius_x * 0.45,
+                    radius_y * 0.35,
+                    colors[fret],
+                )
         return img
 
     def render(self):

@@ -48,8 +48,8 @@ class VisionActorCritic(nn.Module):
 
 if __name__ == "__main__":
     # Test the model with a dummy input
-    model = VisionActorCritic(input_shape=(12, 192, 128), num_actions=6)
-    dummy_input = torch.randn(1, 12, 192, 128)  # Batch size of 1
+    model = VisionActorCritic(input_shape=(12, 128, 192), num_actions=6)
+    dummy_input = torch.randn(1, 12, 128, 192)  # Batch size of 1
     action_logits, state_value = model(dummy_input)
     print("Action logits:", action_logits)
     print("State value:", state_value)

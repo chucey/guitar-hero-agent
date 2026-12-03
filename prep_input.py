@@ -124,7 +124,7 @@ if __name__ == "__main__":
     vision_input = prep_vision_input(vision_obs)
     chart_input = prep_chart_input(chart_obs)
 
-    print("Vision input shape:", vision_input.shape)  # Expected: (1, 12, 192, 128)
+    print("Vision input shape:", vision_input.shape)  # Expected: (1, 12, 128, 192)
     print("Chart input shape:", chart_input.shape)    # Expected: (1, input_shape)
   
 

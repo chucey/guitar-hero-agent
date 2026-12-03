@@ -12,7 +12,8 @@ training with difficulty rehearsal.
 - Simulates fret presses, strums, hit windows, misses, score, combo, and sustain
   rewards in `GuitarHeroEnv`.
 - Offers two policy input modes:
-  - `vision_actor_critic`: a rendered note highway with four stacked RGB frames.
+  - `vision_actor_critic`: a landscape `(128, 192, 3)` rendered note highway
+    with four stacked RGB frames.
   - `chart_actor_critic`: structured note and gameplay observations.
 - Uses PPO with a structured action space:
   - `fret_mask`: integer from `0` to `31` representing a combination of five
@@ -116,6 +117,10 @@ The current script trains on segment durations of 15, 20, 30, 40, 50, and 60
 seconds. It runs 120 iterations per duration, evaluates every 5 iterations,
 and uses 15 evaluation episodes. These values are currently configured in
 [`main.py`](main.py).
+
+The landscape vision input shape differs from earlier portrait checkpoints.
+Vision checkpoints created for the old `(192, 128)` frame size are not
+compatible; start a fresh vision model when using this renderer.
 
 ## Curriculum and rehearsal
 

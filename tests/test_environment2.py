@@ -173,5 +173,26 @@ class SegmentBoundaryTests(unittest.TestCase):
         self.assertEqual(env.notes[0]["durations"][0], 1.0)
 
 
+class RenderingTests(unittest.TestCase):
+    def test_renderer_outputs_landscape_rgb_observation(self):
+        song = [
+            Note(
+                time=0.5,
+                frets=(True, False, False, False, False),
+                durations=(0, 0, 0, 0, 0),
+                technique=NoteTechnique.STRUM,
+            ),
+        ]
+        env = GuitarHeroEnv(song, dt=0.1)
+        observation, _ = env.reset()
+        screen = observation["screen"]
+
+        self.assertEqual(screen.shape, (128, 192, 3))
+        self.assertEqual(screen.dtype.name, "uint8")
+        self.assertTrue(env.observation_space.contains(observation))
+        self.assertTrue((screen == (14, 16, 21)).all(axis=2).any())
+        self.assertTrue((screen == (30, 220, 70)).all(axis=2).any())
+
+
 if __name__ == "__main__":
     unittest.main()
