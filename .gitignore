@@ -229,3 +229,6 @@ logs/
 global_best.pt
 local_archive/
 auto_run.sh
+*.ipynb
+runs/
+results/
