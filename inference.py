@@ -8,6 +8,7 @@ import torch
 
 from config import Config
 from PPOAgent import PPOAgent
+from vision_actor_critic import VisionActorCritic
 from interfacing.converting import detect_notes, render_notes
 from prep_input import prep_vision_input
 
@@ -21,12 +22,18 @@ if not MODEL.is_file():
     raise FileNotFoundError(f"No weights found called {MODEL}")
 
 config = Config()
+model = VisionActorCritic(
+    input_shape=(12, 192, 128),
+    num_actions= 6 
+).to(config.device)
+
 agent = PPOAgent(
     state_dim=(12, 192, 128),
     action_dim=6,
     vision=True,
-    device=str(config.device)
+    device=str(config.device),
 )
+
 checkpoint = torch.load(MODEL, map_location=config.device)
 agent.actor_critic.load_state_dict(checkpoint["model_state_dict"])
 agent.actor_critic.eval()
@@ -67,18 +74,9 @@ try:
 
         with torch.inference_mode():
             action_logits, _ = agent.actor_critic(model_input)
-            action = (action_logits[0] >= 0).cpu().numpy()
+            predicted = (action_logits[0] >= 0).cpu().numpy()
 
-        # fancy printing
-        pressed_frets = [
-            fret for index, fret in enumerate(FRETS) if action[index]
-        ]
-
-        print(
-            f"frame {frame_number}: action={action.astype(int).tolist()} "
-            f"frets={pressed_frets or ['none']} strum={bool(action[5])}",
-            flush=True
-        )
+        print(f"frame {frame_number}: {predicted.astype(int).tolist()}", flush=True)
 
         frame_number += 1
 finally:

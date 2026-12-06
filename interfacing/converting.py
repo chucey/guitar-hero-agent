@@ -23,7 +23,7 @@ PIXELS_PER_SECOND = 30.0 * TARGET_HEIGHT / 96.0
 
 DEBUG_DIR = ROOT / "conversion_debug"
 
-DEBUG = True # toggle to turn saving debug images on and off
+DEBUG = False # toggle to turn saving debug images on and off
 
 NOTE_HUE_RANGES = (
     ((39, 84),),       
