@@ -164,7 +164,7 @@ class GuitarHeroEnv(gym.Env):
                 if current_start is None:
                     current_start, current_end = start, end
                 elif start <= current_end:
-                    current_end = max(current_end, end)
+                    current_end = max(current_end, end) # type: ignore
                 else:
                     total += current_end - current_start
                     current_start, current_end = start, end

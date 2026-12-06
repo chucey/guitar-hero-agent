@@ -14,11 +14,11 @@ from gymnasium.wrappers import (
 )
 from gymnasium import spaces
 
-song_path = "songs/train/LL COOL J - Headsprung (MrDrummerboy97)/notes.chart"
+song_path = "songs/train/Hellberg & Deutgen vs Splitbreed - Collide (Astronaut & Barely Alive Remix) [Aren Eternal]/notes.chart"
 
 song = load_chart(
     song_path,
-    difficulty="Expert"
+    difficulty="Easy"
 )
 
 env = GuitarHeroEnv(song)
@@ -27,7 +27,7 @@ obs, info = env.reset()
 observation = obs["screen"]
 print(observation.shape)
 img = Image.fromarray(observation)
-img.save("initial_observation.png")
+img.save("initial_observation2.png")
 
 
 

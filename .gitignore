@@ -226,3 +226,10 @@ checkpoints/
 .DS_Store
 
 /.vscode
+
+# kylie uv environment
+.python-version
+pyproject.toml
+uv.lock
+
+weights/
