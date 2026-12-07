@@ -6,9 +6,6 @@ from Xlib import X, display
 
 '''messing around and figuring out how to use MSS and Xlib'''
 
-two_player = {'top': 100, 'left': 0, 'width': 800, 'height': 800}
-four_player = {'top': 100, 'left': 0, 'width': 400, 'height': 300}
-
 sct = MSS()
 
 from Xlib import X, display

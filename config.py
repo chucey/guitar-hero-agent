@@ -10,7 +10,7 @@ class Config:
 
         # set device
         if torch.cuda.is_available():
-            self.device = torch.device("cuda")
+            self.device = torch.device("cuda:0") # for my amd
         elif torch.backends.mps.is_available():
             self.device = torch.device("mps")
         else:

@@ -22,7 +22,6 @@ HIT_Y = int(TARGET_HEIGHT * 0.8125)
 PIXELS_PER_SECOND = 30.0 * TARGET_HEIGHT / 96.0
 
 DEBUG_DIR = ROOT / "conversion_debug"
-
 DEBUG = False # toggle to turn saving debug images on and off
 
 NOTE_HUE_RANGES = (
@@ -145,12 +144,12 @@ def detect_notes(source_bgr: np.ndarray) -> list[dict]:
             upper = np.array([hue_high, 255, 255], dtype=np.uint8)
             mask = cv2.bitwise_or(mask, cv2.inRange(hsv, lower, upper))
 
-        #name = ("green", "red", "yellow", "blue", "orange")[fret]
-        #save_debug(f"mask_{name}_threshold.png", mask)
+        name = ("green", "red", "yellow", "blue", "orange")[fret]
+        if DEBUG: save_debug(f"mask_{name}_threshold.png", mask)
 
         gap_kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (3, 7))
         mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, gap_kernel)
-        #save_debug(f"mask_{name}_closed.png", mask)
+        if DEBUG: save_debug(f"mask_{name}_closed.png", mask)
 
         contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_SIMPLE)
 

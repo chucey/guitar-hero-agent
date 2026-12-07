@@ -15,15 +15,8 @@ frame_height = int(video.get(cv2.CAP_PROP_FRAME_HEIGHT))
 note_width = round(frame_height * 128 / 192)
 
 fourcc = cv2.VideoWriter_fourcc(*"mp4v") #type
-writer = cv2.VideoWriter(
-    output_path,
-    fourcc,
-    fps,
-    (frame_width + note_width, frame_height),
-)
-if not writer.isOpened():
-    video.release()
-    raise RuntimeError(f"Could not create output video: {output_path}")
+writer = None
+frames_written = 0
 
 try:
     while True:
@@ -39,11 +32,28 @@ try:
 
         side_by_side = cv2.hconcat([frame, note_view])
         cv2.imshow("video + notes", side_by_side)
+
+        h, w = side_by_side.shape[:2]
+        side_by_side = cv2.copyMakeBorder(
+            side_by_side, 0, h % 2, 0, w % 2,
+            cv2.BORDER_CONSTANT, value=(0, 0, 0),
+        )
+
+        if writer is None:
+            h, w = side_by_side.shape[:2]
+            writer = cv2.VideoWriter(
+                output_path, fourcc, fps, (w, h)
+            )
+            if not writer.isOpened():
+                raise RuntimeError(f"Could not create video: {output_path}")
+
         writer.write(side_by_side)
+        frames_written += 1
 
         if cv2.waitKey(max(1, round(1000 / fps))) & 0xFF in (ord("q"), 27):
             break
 finally:
     video.release()
-    writer.release()
+    if writer is not None:
+        writer.release()
     cv2.destroyAllWindows()
